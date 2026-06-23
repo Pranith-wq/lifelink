@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediSOS — Emergency Hospital & Blood Donor System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#e11d2e;
+    --red-dark:#a30d1c;
+    --red-soft:#fff1f2;
+    --blue:#0b3d91;
+    --blue-soft:#eef2ff;
+    --white:#ffffff;
+    --bg:#f7f8fc;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --border:#e5e7eb;
+    --shadow:0 10px 30px -10px rgba(15,23,42,.15);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif}
+  html,body{background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+  button{cursor:pointer;border:none;font-family:inherit}
+  a{color:inherit;text-decoration:none}
+  input,select,textarea{font-family:inherit;font-size:14px;width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;outline:none;transition:.2s}
+  input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11,61,145,.12)}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#334155}
+
+  /* ===== AUTH ===== */
+  .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;
+    background:radial-gradient(1200px 600px at -10% -10%, #ffe4e6 0%, transparent 60%),
+               radial-gradient(900px 500px at 110% 110%, #dbeafe 0%, transparent 60%),
+               linear-gradient(180deg,#ffffff,#f7f8fc)}
+  .auth-card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:36px;width:100%;max-width:420px;animation:fadeUp .5s ease}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .brand-logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--blue));display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px;box-shadow:0 8px 20px -8px rgba(225,29,46,.5)}
+  .brand-name{font-size:20px;font-weight:800;letter-spacing:-.3px}
+  .brand-name span{color:var(--red)}
+  .auth-title{font-size:24px;font-weight:800;margin:8px 0 4px}
+  .auth-sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+  .field{margin-bottom:14px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:12px;font-weight:700;font-size:14px;transition:transform .15s ease,box-shadow .2s ease,background .2s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;width:100%;box-shadow:0 10px 24px -10px rgba(225,29,46,.55)}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px rgba(225,29,46,.7)}
+  .btn-secondary{background:var(--blue-soft);color:var(--blue);width:100%}
+  .btn-ghost{background:transparent;color:var(--blue);font-weight:700}
+  .auth-foot{margin-top:18px;text-align:center;font-size:13px;color:var(--muted)}
+  .auth-foot a{color:var(--red);font-weight:700;cursor:pointer}
+
+  /* ===== APP SHELL ===== */
+  .app{display:none;min-height:100vh;padding-bottom:90px}
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+  .topbar .brand-name{font-size:17px}
+  .top-actions{display:flex;gap:8px;align-items:center}
+  .icon-btn{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#f1f5f9;color:#334155;font-size:16px}
+  .icon-btn:hover{background:#e2e8f0}
+
+  .container{max-width:1100px;margin:0 auto;padding:20px}
+
+  /* tab navigation (bottom on mobile, top on desktop) */
+  .tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:8px;z-index:40;box-shadow:0 -8px 24px -12px rgba(0,0,0,.08)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:10px;background:transparent;color:var(--muted);font-size:11px;font-weight:600}
+  .tab .ico{font-size:18px}
+  .tab.active{color:var(--red);background:var(--red-soft)}
+
+  /* ===== DASHBOARD ===== */
+  .greet{font-size:22px;font-weight:800;letter-spacing:-.4px}
+  .greet small{display:block;color:var(--muted);font-size:13px;font-weight:500;margin-top:2px}
+
+  .sos-card{margin-top:18px;background:linear-gradient(135deg,#ff3b4a 0%,#b30615 100%);border-radius:24px;padding:28px;color:#fff;position:relative;overflow:hidden;box-shadow:0 20px 40px -18px rgba(225,29,46,.6)}
+  .sos-card::before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.08);top:-100px;right:-80px}
+  .sos-card::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06);bottom:-60px;left:-40px}
+  .sos-card h2{font-size:20px;font-weight:800;margin-bottom:6px;position:relative}
+  .sos-card p{opacity:.9;font-size:13px;margin-bottom:18px;position:relative}
+  .sos-btn{position:relative;width:140px;height:140px;border-radius:50%;background:#fff;color:var(--red);font-weight:900;font-size:22px;display:grid;place-items:center;margin:0 auto;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.6s infinite}
+  .sos-btn span{display:block;font-size:11px;font-weight:700;letter-spacing:2px;color:#475569;margin-top:2px}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 28px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+
+  .quick-grid{margin-top:22px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:720px){.quick-grid{grid-template-columns:repeat(4,1fr)}}
+  .qcard{background:#fff;border-radius:18px;padding:18px;border:1px solid var(--border);transition:.2s;cursor:pointer;text-align:left}
+  .qcard:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:transparent}
+  .qcard .qi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;margin-bottom:10px}
+  .qcard h4{font-size:14px;font-weight:700;margin-bottom:2px}
+  .qcard p{font-size:12px;color:var(--muted)}
+  .qi.red{background:var(--red-soft);color:var(--red)}
+  .qi.blue{background:var(--blue-soft);color:var(--blue)}
+  .qi.green{background:#ecfdf5;color:#059669}
+  .qi.amber{background:#fff7ed;color:#d97706}
+  .qi.purple{background:#f5f3ff;color:#7c3aed}
+
+  .section-title{font-size:16px;font-weight:800;margin:24px 0 12px;display:flex;align-items:center;justify-content:space-between}
+  .section-title a{font-size:12px;color:var(--blue);font-weight:700;cursor:pointer}
+
+  /* hospital list */
+  .list-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:10px;transition:.2s}
+  .list-card:hover{box-shadow:var(--shadow)}
+  .badge-img{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#fee2e2,#fecaca);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+  .list-card h5{font-size:14px;font-weight:700}
+  .list-card .meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#ecfdf5;color:#059669;font-size:11px;font-weight:700}
+  .pill.amber{background:#fff7ed;color:#d97706}
+  .pill.red{background:var(--red-soft);color:var(--red)}
+  .call-btn{margin-left:auto;background:var(--red);color:#fff;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:15px;flex-shrink:0}
+
+  /* map */
+  .map-box{margin-top:14px;height:200px;border-radius:18px;border:1px solid var(--border);background:
+    repeating-linear-gradient(45deg,#eef2ff 0 12px,#e0e7ff 12px 24px);position:relative;overflow:hidden;display:grid;place-items:center}
+  .map-pin{position:absolute;font-size:28px;animation:bob 2s ease-in-out infinite}
+  .map-pin.p1{top:30%;left:25%}
+  .map-pin.p2{top:55%;left:60%;animation-delay:.4s}
+  .map-pin.p3{top:20%;left:70%;animation-delay:.8s}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .map-overlay{background:rgba(255,255,255,.9);padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;color:#334155;border:1px solid var(--border)}
+
+  /* ===== AI ASSISTANT ===== */
+  .ai-fab{position:fixed;right:18px;bottom:96px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--blue),#1e40af);color:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 14px 28px -10px rgba(11,61,145,.55);z-index:45;animation:bob 3s ease-in-out infinite}
+  .ai-panel{position:fixed;right:18px;bottom:160px;width:min(380px,calc(100% - 36px));background:#fff;border-radius:20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.25);border:1px solid var(--border);display:none;flex-direction:column;overflow:hidden;z-index:46;animation:fadeUp .25s ease}
+  .ai-panel.open{display:flex}
+  .ai-head{background:linear-gradient(135deg,var(--blue),#1e40af);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+  .ai-head .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.3)}
+  .ai-head h4{font-size:14px;font-weight:700}
+  .ai-head small{display:block;font-size:11px;opacity:.85}
+  .ai-body{padding:14px;height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#f8fafc}
+  .msg{padding:10px 12px;border-radius:14px;max-width:85%;font-size:13.5px;line-height:1.45;animation:fadeUp .2s ease}
+  .msg.bot{background:#fff;border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.user{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .ai-input{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);background:#fff}
+  .ai-input input{padding:10px 12px}
+  .ai-input button{background:var(--red);color:#fff;padding:0 16px;border-radius:10px;font-weight:700}
+  .quick-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;background:#f8fafc}
+  .chip{background:#fff;border:1px solid var(--border);padding:6px 10px;border-radius:999px;font-size:11.5px;color:#475569;cursor:pointer}
+  .chip:hover{background:var(--red-soft);color:var(--red);border-color:#fecaca}
+
+  /* ===== PAGES ===== */
+  .page{display:none;animation:fadeUp .3s ease}
+  .page.active{display:block}
+  .page-head{margin-bottom:14px}
+  .page-head h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:2px}
+
+  /* profile / cards */
+  .card{background:#fff;border-radius:18px;border:1px solid var(--border);padding:18px;margin-bottom:14px}
+  .card h3{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #e2e8f0;font-size:14px}
+  .row:last-child{border-bottom:none}
+  .row .k{color:var(--muted)}
+  .row .v{font-weight:700}
+
+  .med-card{background:linear-gradient(135deg,var(--blue) 0%,#1e3a8a 100%);color:#fff;border-radius:20px;padding:22px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .med-card::before{content:"";position:absolute;width:200px;height:200px;border-radius:50%;background:rgba(225,29,46,.25);top:-60px;right:-60px}
+  .med-card h3{font-size:16px;font-weight:800;margin-bottom:14px;position:relative}
+  .med-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;opacity:.95;position:relative}
+  .med-row b{font-weight:700}
+
+  .contact-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--blue));color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .contact-card .info{flex:1}
+  .contact-card h6{font-size:14px;font-weight:700}
+  .contact-card p{font-size:12px;color:var(--muted)}
+  .contact-actions{display:flex;gap:6px}
+  .mini-btn{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:#f1f5f9;font-size:13px}
+  .mini-btn.red{background:var(--red-soft);color:var(--red)}
+  .mini-btn.blue{background:var(--blue-soft);color:var(--blue)}
+
+  .btn-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:13px;border:2px dashed #cbd5e1;border-radius:14px;background:#fff;color:var(--blue);font-weight:700;font-size:14px;transition:.2s}
+  .btn-add:hover{background:var(--blue-soft);border-color:var(--blue)}
+
+  /* SOS overlay */
+  .sos-overlay{position:fixed;inset:0;background:rgba(225,29,46,.97);color:#fff;z-index:100;padding:24px;overflow-y:auto;display:none;animation:fadeIn .3s ease}
+  .sos-overlay.active{display:block}
+  .sos-overlay h1{font-size:30px;font-weight:900;text-align:center;margin-top:10px;letter-spacing:1px}
+  .sos-overlay .siren{font-size:60px;text-align:center;animation:shake .4s infinite}
+  @keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+  .sos-status{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:14px;margin-top:16px;font-size:14px;display:flex;align-items:center;gap:10px}
+  .sos-status .ok{color:#86efac;font-size:18px}
+  .sos-section{margin-top:18px}
+  .sos-section h3{font-size:14px;font-weight:800;margin-bottom:10px;opacity:.95;text-transform:uppercase;letter-spacing:1px}
+  .sos-list-card{background:rgba(255,255,255,.97);color:var(--ink);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .sos-close{position:fixed;top:14px;right:14px;background:#fff;color:var(--red);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;z-index:101}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.active{display:flex;animation:fadeIn .2s ease}
+  .modal{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;animation:fadeUp .25s ease}
+  .modal h3{font-size:18px;font-weight:800;margin-bottom:14px}
+  .modal-actions{display:flex;gap:10px;margin-top:18px}
+  .modal-actions .btn{flex:1}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:#334155;flex:1}
+
+  /* settings */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #f1f5f9}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row .lbl b{display:block;font-size:14px;font-weight:700;margin-bottom:2px}
+  .toggle-row .lbl small{font-size:12px;color:var(--muted)}
+  .switch{position:relative;width:44px;height:24px;background:#cbd5e1;border-radius:999px;cursor:pointer;transition:.2s}
+  .switch::after{content:"";position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.2s;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .switch.on{background:var(--red)}
+  .switch.on::after{left:22px}
+
+  /* toast */
+  .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:200;opacity:0;transition:.3s}
+  .toast.show{opacity:1;bottom:120px}
+
+  /* loader */
+  .loader{width:18px;height:18px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  /* desktop tweaks */
+  @media(min-width:900px){
+    .tabbar{position:sticky;top:0;bottom:auto;grid-template-columns:repeat(5,auto);max-width:600px;margin:14px auto;border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow)}
+    .app{padding-bottom:20px}
+    .ai-fab{bottom:24px}
+    .ai-panel{bottom:90px}
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== AUTH =================== -->
+<div id="auth" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div class="brand-name">Medi<span>SOS</span></div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-sub">Sign in to access emergency services instantly.</p>
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@email.com" value="demo@medisos.app"></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••" value="demo1234"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="auth-foot">No account? <a onclick="toggleAuth('register')">Create one</a></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <h1 class="auth-title">Create account</h1>
+      <p class="auth-sub">Save your medical info — help arrives faster.</p>
+      <div class="field"><label>Full name</label><input id="regName" placeholder="Jane Doe"></div>
+      <div class="field"><label>Email</label><input type="email" id="regEmail" placeholder="you@email.com"></div>
+      <div class="field"><label>Phone</label><input id="regPhone" placeholder="+1 555 123 4567"></div>
+      <div class="field"><label>Blood group</label>
+        <select id="regBlood">
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+        </select>
+      </div>
+      <div class="field"><label>Password</label><input type="password" id="regPass" placeholder="At least 8 characters"></div>
+      <button class="btn btn-primary" onclick="doRegister()">Create account</button>
+      <div class="auth-foot">Already have an account? <a onclick="toggleAuth('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== APP =================== -->
+<div id="app" class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div class="brand-name">Medi<span>SOS</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" title="Notifications">🔔</button>
+      <button class="icon-btn" onclick="doLogout()" title="Sign out">⎋</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="page active">
+      <div class="greet">Hi <span id="userName">Friend</span> 👋<small>Stay safe — help is one tap away.</small></div>
+
+      <div class="sos-card">
+        <h2>Emergency? Tap SOS</h2>
+        <p>We'll alert your contacts and find the closest help.</p>
+        <button class="sos-btn" onclick="triggerSOS()">🚨<span>TAP SOS</span></button>
+      </div>
+
+      <div class="quick-grid">
+        <button class="qcard" onclick="goto('hospitals')"><div class="qi red">🏥</div><h4>Hospitals</h4><p>12 nearby</p></button>
+        <button class="qcard" onclick="goto('blood')"><div class="qi blue">🩸</div><h4>Blood Banks</h4><p>6 nearby</p></button>
+        <button class="qcard" onclick="callAmbulance()"><div class="qi amber">🚑</div><h4>Ambulance</h4><p>Call 108</p></button>
+        <button class="qcard" onclick="goto('contacts')"><div class="qi green">👥</div><h4>Contacts</h4><p>3 saved</p></button>
+        <button class="qcard" onclick="goto('profile')"><div class="qi purple">💳</div><h4>Medical Card</h4><p>View ID</p></button>
+        <button class="qcard" onclick="openAI()"><div class="qi blue">🤖</div><h4>AI Match</h4><p>Find donors</p></button>
+      </div>
+
+      <div class="section-title">Nearby Hospitals <a onclick="goto('hospitals')">See all</a></div>
+      <div id="dashHospitals"></div>
+
+      <div class="section-title">Live Map</div>
+      <div class="map-box">
+        <span class="map-pin p1">📍</span>
+        <span class="map-pin p2">🏥</span>
+        <span class="map-pin p3">🩸</span>
+        <div class="map-overlay">Map integration coming soon</div>
+      </div>
+    </section>
+
+    <!-- HOSPITALS -->
+    <section id="hospitals" class="page">
+      <div class="page-head"><h1>Nearby Hospitals</h1><p>Sorted by distance from your location</p></div>
+      <div id="hospitalList"></div>
+    </section>
+
+    <!-- BLOOD BANKS -->
+    <section id="blood" class="page">
+      <div class="page-head"><h1>Blood Banks</h1><p>Real-time stock by group</p></div>
+      <div id="bloodList"></div>
+    </section>
+
+    <!-- EMERGENCY CONTACTS -->
+    <section id="contacts" class="page">
+      <div class="page-head"><h1>Emergency Contacts</h1><p>People we'll alert in an emergency</p></div>
+      <div id="contactsList"></div>
+      <button class="btn-add" onclick="openContactModal()">+ Add Contact</button>
+    </section>
+
+    <!-- PROFILE (Emergency / Medical card) -->
+    <section id="profile" class="page">
+      <div class="page-head"><h1>Medical Card</h1><p>Critical info shown to first responders</p></div>
+
+      <div class="med-card">
+        <h3>🩺 Emergency Medical ID</h3>
+        <div class="med-row"><span>Name</span><b id="mcName">—</b></div>
+        <div class="med-row"><span>Blood Group</span><b id="mcBlood">—</b></div>
+        <div class="med-row"><span>Allergies</span><b id="mcAllergy">—</b></div>
+        <div class="med-row"><span>Conditions</span><b id="mcCond">—</b></div>
+        <div class="med-row"><span>Phone</span><b id="mcPhone">—</b></div>
+      </div>
+
+      <div class="card">
+        <h3>Edit Medical Profile</h3>
+        <div class="field"><label>Full name</label><input id="pName" placeholder="Your name"></div>
+        <div class="field"><label>Blood group</label>
+          <select id="pBlood">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="field"><label>Allergies</label><input id="pAllergy" placeholder="e.g. Penicillin, Peanuts"></div>
+        <div class="field"><label>Medical conditions</label><textarea id="pCond" rows="2" placeholder="e.g. Asthma, Diabetes"></textarea></div>
+        <div class="field"><label>Phone</label><input id="pPhone" placeholder="+1 555 ..."></div>
+        <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="page">
+      <div class="page-head"><h1>Settings</h1><p>Customize your MediSOS experience</p></div>
+      <div class="card">
+        <h3>Preferences</h3>
+        <div class="toggle-row"><div class="lbl"><b>Location sharing</b><small>Send GPS during SOS</small></div><div class="switch on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="lbl"><b>Auto-call ambulance</b><small>Call 108 after 5s on SOS</small></div><div class="switch" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="lbl"><b>Notifications</b><small>Receive blood-request alerts</small></div><div class="switch on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="lbl"><b>Donor mode</b><small>I am open to donating blood</small></div><div class="switch on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="card">
+        <h3>Account</h3>
+        <div class="row"><span class="k">Email</span><span class="v" id="setEmail">—</span></div>
+        <div class="row"><span class="k">Member since</span><span class="v">Today</span></div>
+        <div class="row"><span class="k">App version</span><span class="v">1.0.0</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="confirmLogout()">Sign out</button>
+    </section>
+
+  </div>
+
+  <!-- BOTTOM TAB BAR -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="dashboard" onclick="goto('dashboard')"><span class="ico">🏠</span>Home</button>
+    <button class="tab" data-tab="hospitals" onclick="goto('hospitals')"><span class="ico">🏥</span>Hospitals</button>
+    <button class="tab" data-tab="blood" onclick="goto('blood')"><span class="ico">🩸</span>Blood</button>
+    <button class="tab" data-tab="contacts" onclick="goto('contacts')"><span class="ico">👥</span>Contacts</button>
+    <button class="tab" data-tab="settings" onclick="goto('settings')"><span class="ico">⚙️</span>Settings</button>
+  </nav>
+</div>
+
+<!-- =================== SOS OVERLAY =================== -->
+<div id="sosOverlay" class="sos-overlay">
+  <button class="sos-close" onclick="closeSOS()">✕</button>
+  <div class="siren">🚨</div>
+  <h1>EMERGENCY ACTIVE</h1>
+
+  <div class="sos-status"><span class="ok">✓</span><div><b>Location shared</b><br><small style="opacity:.85" id="locTxt">Locating…</small></div></div>
+  <div class="sos-status"><span class="ok">✓</span><div><b>Contacts notified</b><br><small style="opacity:.85" id="contactTxt">Alerting…</small></div></div>
+  <div class="sos-status"><span class="ok">✓</span><div><b>Ambulance dispatched</b><br><small style="opacity:.85">ETA approx 8 min</small></div></div>
+
+  <div class="sos-section">
+    <h3>Top 3 Nearest Hospitals</h3>
+    <div id="sosHospitals"></div>
+  </div>
+
+  <div class="sos-section">
+    <h3>Nearby Blood Banks</h3>
+    <div id="sosBlood"></div>
+  </div>
+
+  <div class="sos-section">
+    <h3>Your Medical Card</h3>
+    <div class="med-card" style="background:rgba(255,255,255,.97);color:var(--ink)">
+      <h3 style="color:var(--blue)">🩺 Medical ID</h3>
+      <div class="med-row" style="color:var(--ink)"><span style="color:var(--muted)">Name</span><b id="sosName">—</b></div>
+      <div class="med-row" style="color:var(--ink)"><span style="color:var(--muted)">Blood</span><b id="sosBlood2">—</b></div>
+      <div class="med-row" style="color:var(--ink)"><span style="color:var(--muted)">Allergies</span><b id="sosAllergy">—</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== AI ASSISTANT =================== -->
+<button class="ai-fab" onclick="toggleAI()" title="AI Donor Assistant">🤖</button>
+<div id="aiPanel" class="ai-panel">
+  <div class="ai-head">
+    <div class="dot"></div>
+    <div><h4>MediSOS AI</h4><small>Smart blood donor matching</small></div>
+  </div>
+  <div id="aiBody" class="ai-body">
+    <div class="msg bot">Hi! I'm your AI assistant. Tell me your <b>blood group</b> or what you need — I'll match donors and hospitals nearby.</div>
+  </div>
+  <div class="quick-chips">
+    <button class="chip" onclick="aiAsk('I need O+ blood urgently')">Need O+ urgently</button>
+    <button class="chip" onclick="aiAsk('Find AB- donors')">Find AB- donors</button>
+    <button class="chip" onclick="aiAsk('Nearest hospital with ICU')">Nearest ICU</button>
+    <button class="chip" onclick="aiAsk('I want to donate blood')">I'll donate</button>
+  </div>
+  <div class="ai-input">
+    <input id="aiInput" placeholder="Ask anything…" onkeydown="if(event.key==='Enter')aiSend()">
+    <button onclick="aiSend()">➤</button>
+  </div>
+</div>
+
+<!-- =================== MODAL =================== -->
+<div id="modalBg" class="modal-bg">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- =================== TOAST =================== -->
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== DATA ===== */
+const HOSPITALS = [
+  {name:"City General Hospital", dist:"1.2 km", time:"6 min", phone:"+1234567890", type:"24/7 ER • ICU", status:"Open"},
+  {name:"St. Mary's Medical Center", dist:"2.4 km", time:"9 min", phone:"+1234567891", type:"Trauma • Cardiac", status:"Open"},
+  {name:"Sunrise Multispecialty", dist:"3.1 km", time:"11 min", phone:"+1234567892", type:"Pediatric • ICU", status:"Open"},
+  {name:"Mercy Emergency Hospital", dist:"4.0 km", time:"14 min", phone:"+1234567893", type:"24/7 ER", status:"Busy"},
+  {name:"Lakeside Care Hospital", dist:"5.5 km", time:"18 min", phone:"+1234567894", type:"General", status:"Open"},
+];
+const BLOOD_BANKS = [
+  {name:"Red Cross Blood Bank", dist:"0.8 km", stock:"O+, A+, B+", phone:"+1234500001"},
+  {name:"LifeFlow Donor Center", dist:"2.0 km", stock:"All groups", phone:"+1234500002"},
+  {name:"City Hospital Blood Bank", dist:"1.2 km", stock:"O-, AB+", phone:"+1234500003"},
+  {name:"Sunrise Blood Reserve", dist:"3.1 km", stock:"A-, B-", phone:"+1234500004"},
+];
+const DONORS = [
+  {name:"Alex Kumar", group:"O+", dist:"0.6 km", lastDonated:"3 mo ago"},
+  {name:"Maria Lopez", group:"O-", dist:"1.1 km", lastDonated:"5 mo ago"},
+  {name:"David Chen", group:"AB-", dist:"1.4 km", lastDonated:"6 mo ago"},
+  {name:"Priya Sharma", group:"A+", dist:"2.0 km", lastDonated:"2 mo ago"},
+  {name:"Jonas Müller", group:"B+", dist:"2.3 km", lastDonated:"4 mo ago"},
+];
+
+const DEFAULTS = {
+  name:"Jane Doe", email:"demo@medisos.app", phone:"+1 555 010 2030",
+  blood:"O+", allergy:"Penicillin", cond:"Asthma",
+  contacts:[
+    {name:"Mom",phone:"+1 555 111 2222",rel:"Family"},
+    {name:"Dr. Smith",phone:"+1 555 333 4444",rel:"Doctor"},
+    {name:"Sara (Friend)",phone:"+1 555 555 6666",rel:"Friend"},
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('medisos')) || DEFAULTS;
+function save(){localStorage.setItem('medisos',JSON.stringify(state))}
+
+/* ===== AUTH ===== */
+function toggleAuth(which){
+  document.getElementById('loginForm').style.display = which==='login'?'block':'none';
+  document.getElementById('registerForm').style.display = which==='register'?'block':'none';
+}
+function doLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  if(!email){toast('Enter your email');return}
+  state.email = email; save();
+  enterApp();
+}
+function doRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  if(!name||!email){toast('Name and email required');return}
+  state.name = name;
+  state.email = email;
+  state.phone = document.getElementById('regPhone').value || state.phone;
+  state.blood = document.getElementById('regBlood').value;
+  save();
+  enterApp();
+}
+function enterApp(){
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  hydrate();
+}
+function doLogout(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth').style.display='grid';
+}
+function confirmLogout(){
+  showModal(`<h3>Sign out?</h3><p style="color:var(--muted);font-size:14px">You can sign back in any time.</p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="closeModal();doLogout()">Sign out</button></div>`);
+}
+
+/* ===== NAV ===== */
+function goto(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== RENDER ===== */
+function hydrate(){
+  document.getElementById('userName').textContent = state.name.split(' ')[0];
+  document.getElementById('mcName').textContent = state.name;
+  document.getElementById('mcBlood').textContent = state.blood;
+  document.getElementById('mcAllergy').textContent = state.allergy||'None';
+  document.getElementById('mcCond').textContent = state.cond||'None';
+  document.getElementById('mcPhone').textContent = state.phone;
+  document.getElementById('pName').value = state.name;
+  document.getElementById('pBlood').value = state.blood;
+  document.getElementById('pAllergy').value = state.allergy;
+  document.getElementById('pCond').value = state.cond;
+  document.getElementById('pPhone').value = state.phone;
+  document.getElementById('setEmail').textContent = state.email;
+  renderHospitals();
+  renderBlood();
+  renderContacts();
+}
+function hospitalCard(h){
+  const pillClass = h.status==='Open'?'':'amber';
+  return `<div class="list-card">
+    <div class="badge-img">🏥</div>
+    <div style="flex:1;min-width:0">
+      <h5>${h.name}</h5>
+      <div class="meta"><span>📍 ${h.dist}</span><span>⏱ ${h.time}</span><span class="pill ${pillClass}">${h.status}</span></div>
+      <div class="meta"><span>${h.type}</span></div>
+    </div>
+    <button class="call-btn" onclick="callNum('${h.phone}')">📞</button>
+  </div>`;
+}
+function bloodCard(b){
+  return `<div class="list-card">
+    <div class="badge-img" style="background:linear-gradient(135deg,#fee2e2,#fca5a5)">🩸</div>
+    <div style="flex:1;min-width:0">
+      <h5>${b.name}</h5>
+      <div class="meta"><span>📍 ${b.dist}</span><span class="pill red">Stock: ${b.stock}</span></div>
+    </div>
+    <button class="call-btn" onclick="callNum('${b.phone}')">📞</button>
+  </div>`;
+}
+function renderHospitals(){
+  document.getElementById('dashHospitals').innerHTML = HOSPITALS.slice(0,3).map(hospitalCard).join('');
+  document.getElementById('hospitalList').innerHTML = HOSPITALS.map(hospitalCard).join('');
+}
+function renderBlood(){
+  document.getElementById('bloodList').innerHTML = BLOOD_BANKS.map(bloodCard).join('');
+}
+function renderContacts(){
+  document.getElementById('contactsList').innerHTML = state.contacts.map((c,i)=>`
+    <div class="contact-card">
+      <div class="avatar">${c.name[0]}</div>
+      <div class="info"><h6>${c.name}</h6><p>${c.rel} • ${c.phone}</p></div>
+      <div class="contact-actions">
+        <button class="mini-btn red" onclick="callNum('${c.phone}')">📞</button>
+        <button class="mini-btn blue" onclick="openContactModal(${i})">✎</button>
+        <button class="mini-btn" onclick="deleteContact(${i})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== PROFILE ===== */
+function saveProfile(){
+  state.name = document.getElementById('pName').value || state.name;
+  state.blood = document.getElementById('pBlood').value;
+  state.allergy = document.getElementById('pAllergy').value;
+  state.cond = document.getElementById('pCond').value;
+  state.phone = document.getElementById('pPhone').value || state.phone;
+  save(); hydrate(); toast('✓ Profile updated');
+}
+
+/* ===== CONTACTS ===== */
+function openContactModal(idx){
+  const editing = typeof idx === 'number';
+  const c = editing ? state.contacts[idx] : {name:'',phone:'',rel:'Family'};
+  showModal(`
+    <h3>${editing?'Edit':'Add'} Emergency Contact</h3>
+    <div class="field"><label>Name</label><input id="cName" value="${c.name}"></div>
+    <div class="field"><label>Phone</label><input id="cPhone" value="${c.phone}"></div>
+    <div class="field"><label>Relationship</label>
+      <select id="cRel">
+        ${['Family','Friend','Doctor','Colleague','Other'].map(r=>`<option ${c.rel===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveContact(${editing?idx:-1})">Save</button>
+    </div>
+  `);
+}
+function saveContact(idx){
+  const c = {
+    name: document.getElementById('cName').value.trim(),
+    phone: document.getElementById('cPhone').value.trim(),
+    rel: document.getElementById('cRel').value,
+  };
+  if(!c.name||!c.phone){toast('Name and phone required');return}
+  if(idx>=0) state.contacts[idx]=c; else state.contacts.push(c);
+  save(); renderContacts(); closeModal(); toast('✓ Contact saved');
+}
+function deleteContact(idx){
+  showModal(`<h3>Remove contact?</h3><p style="color:var(--muted);font-size:14px">${state.contacts[idx].name} will be removed from emergency alerts.</p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="state.contacts.splice(${idx},1);save();renderContacts();closeModal();toast('Removed')">Remove</button></div>`);
+}
+
+/* ===== SOS ===== */
+function triggerSOS(){
+  showModal(`<h3 style="color:var(--red)">🚨 Activate Emergency?</h3>
+    <p style="color:var(--muted);font-size:14px">We'll share your location, alert your contacts and call for medical help.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();activateSOS()">Activate</button>
+    </div>`);
+}
+function activateSOS(){
+  const overlay = document.getElementById('sosOverlay');
+  overlay.classList.add('active');
+  document.getElementById('sosHospitals').innerHTML = HOSPITALS.slice(0,3).map(h=>`
+    <div class="sos-list-card"><div class="badge-img">🏥</div>
+      <div style="flex:1;min-width:0"><h5>${h.name}</h5>
+        <div class="meta"><span>📍 ${h.dist}</span><span>⏱ ${h.time}</span></div></div>
+      <button class="call-btn" onclick="callNum('${h.phone}')">📞</button></div>`).join('');
+  document.getElementById('sosBlood').innerHTML = BLOOD_BANKS.slice(0,2).map(b=>`
+    <div class="sos-list-card"><div class="badge-img" style="background:linear-gradient(135deg,#fee2e2,#fca5a5)">🩸</div>
+      <div style="flex:1;min-width:0"><h5>${b.name}</h5>
+        <div class="meta"><span>📍 ${b.dist}</span><span>${b.stock}</span></div></div>
+      <button class="call-btn" onclick="callNum('${b.phone}')">📞</button></div>`).join('');
+  document.getElementById('sosName').textContent = state.name;
+  document.getElementById('sosBlood2').textContent = state.blood;
+  document.getElementById('sosAllergy').textContent = state.allergy||'None';
+  setTimeout(()=>{document.getElementById('locTxt').textContent='Lat 12.97, Lng 77.59 — shared'},1200);
+  setTimeout(()=>{document.getElementById('contactTxt').textContent=`${state.contacts.length} contacts notified via SMS`},1800);
+}
+function closeSOS(){document.getElementById('sosOverlay').classList.remove('active')}
+
+/* ===== UTILS ===== */
+function callNum(n){toast('📞 Calling '+n+'…')}
+function callAmbulance(){
+  showModal(`<h3>🚑 Call Ambulance?</h3><p style="color:var(--muted);font-size:14px">Dial emergency number 108 now.</p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="closeModal();callNum('108')">Call 108</button></div>`);
+}
+function showModal(html){
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalBg').classList.add('active');
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('active')}
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal()});
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ===== AI ASSISTANT ===== */
+function toggleAI(){document.getElementById('aiPanel').classList.toggle('open')}
+function openAI(){document.getElementById('aiPanel').classList.add('open')}
+function aiAsk(q){document.getElementById('aiInput').value=q;aiSend()}
+function aiSend(){
+  const inp = document.getElementById('aiInput');
+  const q = inp.value.trim(); if(!q) return;
+  addMsg(q,'user'); inp.value='';
+  setTimeout(()=>{addMsg('<span class="loader"></span>','bot',true);
+    setTimeout(()=>{
+      document.querySelector('#aiBody .msg.bot.typing')?.remove();
+      addMsg(aiReply(q),'bot');
+    },900);
+  },200);
+}
+function addMsg(text,who,typing){
+  const body = document.getElementById('aiBody');
+  const div = document.createElement('div');
+  div.className = 'msg '+who+(typing?' typing':'');
+  div.innerHTML = text;
+  body.appendChild(div); body.scrollTop = body.scrollHeight;
+}
+function aiReply(q){
+  q = q.toLowerCase();
+  const groupMatch = q.match(/\b(a|b|ab|o)\s*[+\-]?\b/i);
+  if(q.includes('donate')||q.includes('donor mode')){
+    return `❤️ Thank you for being a donor! I've added you to the active donor pool for <b>${state.blood}</b>. You'll get nearby blood-request alerts.`;
+  }
+  if(groupMatch || q.includes('blood')){
+    let needed = state.blood;
+    const m = q.match(/\b(a|b|ab|o)[+\-]?\b/i);
+    if(m) needed = m[0].toUpperCase();
+    const matches = DONORS.filter(d=>compatible(d.group, needed)).slice(0,3);
+    if(!matches.length) return `Sorry — I couldn't find compatible donors for <b>${needed}</b> right now. I've broadcast an urgent request to all nearby donors.`;
+    return `🩸 I matched <b>${matches.length} donors</b> compatible with <b>${needed}</b>:<br>` +
+      matches.map(d=>`• <b>${d.name}</b> (${d.group}) — ${d.dist}, donated ${d.lastDonated}`).join('<br>') +
+      `<br><br>Want me to alert them now?`;
+  }
+  if(q.includes('icu')||q.includes('hospital')){
+    const top = HOSPITALS[0];
+    return `🏥 Nearest hospital with ICU: <b>${top.name}</b> — ${top.dist}, ETA ${top.time}. Tap the 📞 in Hospitals to call.`;
+  }
+  if(q.includes('hi')||q.includes('hello')){
+    return `Hi ${state.name.split(' ')[0]}! I can match donors, find hospitals, or guide you in emergencies. What do you need?`;
+  }
+  return `I can help with: <br>• Matching blood donors by group<br>• Finding nearest hospitals & blood banks<br>• Guiding emergency steps<br>Try asking: <i>"Find O- donors near me"</i>`;
+}
+function compatible(donor, recipient){
+  // simplified ABO compatibility for whole blood
+  const chart = {
+    'O-':['O-','O+','A-','A+','B-','B+','AB-','AB+'],
+    'O+':['O+','A+','B+','AB+'],
+    'A-':['A-','A+','AB-','AB+'],
+    'A+':['A+','AB+'],
+    'B-':['B-','B+','AB-','AB+'],
+    'B+':['B+','AB+'],
+    'AB-':['AB-','AB+'],
+    'AB+':['AB+'],
+  };
+  return (chart[donor]||[]).includes(recipient);
+}
+
+/* boot */
+hydrate();
+</script>
+</body>
+</html>
